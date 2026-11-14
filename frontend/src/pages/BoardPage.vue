@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import TaskEditDialog from '../components/TaskEditDialog.vue'
@@ -16,6 +16,9 @@ const saving = ref(false)
 const tasks = ref<TodoTask[]>([])
 const lists = ref<TodoList[]>([])
 const triggerEvents = ref<TriggerEvent[]>([])
+const eventsById = computed(() => new Map(triggerEvents.value.map((event) => [event.id, event])))
+const now = ref(Date.now())
+let clockTimer: number | undefined
 const epicOptions = ref<Array<{ value: string; label: string }>>([])
 const epicPriorityByKey = ref(new Map<string, 'P0' | 'P1' | 'P2' | 'P3'>())
 const triggerLoading = ref(false)
@@ -45,7 +48,7 @@ function extension(task: TodoTask) {
 }
 
 function isTriggeredNow(task: TodoTask) {
-  return isTaskTriggered(task, new Map(triggerEvents.value.map((event) => [event.id, event])))
+  return isTaskTriggered(task, eventsById.value, now.value)
 }
 
 function displayPool(task: TodoTask) {
@@ -103,7 +106,7 @@ function toTimeMs(value?: string | null) {
 }
 
 function triggerLabel(task: TodoTask) {
-  return triggerDisplay(task, new Map(triggerEvents.value.map((event) => [event.id, event])))
+  return triggerDisplay(task, eventsById.value)
 }
 
 function isCompletedStatus(status?: string) {
@@ -114,7 +117,7 @@ function isCompletedStatus(status?: string) {
 function configuredTriggerType(task: TodoTask) {
   const ref = String(extension(task)?.triggerRef || '').trim().toLowerCase()
   if (ref.startsWith('event:')) return 'event-trigger'
-  if (isDateTriggerRef(ref) || task.dueDateTime?.dateTime || task.recurrence?.pattern) return 'date-trigger'
+  if (isDateTriggerRef(ref) || task.recurrence?.pattern) return 'date-trigger'
   if (ref) return 'other-trigger'
   return 'none'
 }
@@ -322,7 +325,11 @@ async function markDone(task: TodoTask) {
   }
 }
 
-onMounted(loadBoard)
+onMounted(() => {
+  clockTimer = window.setInterval(() => { now.value = Date.now() }, 1000)
+  void loadBoard()
+})
+onUnmounted(() => window.clearInterval(clockTimer))
 </script>
 
 <template>

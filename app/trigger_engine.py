@@ -2,11 +2,13 @@ import json
 from typing import Any
 
 from apscheduler.schedulers.background import BackgroundScheduler
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.graph import OPEN_EXTENSION_NAME
 from app.models import TodoTaskCache, TriggerRule
+from app.todo_contract import DATE_TRIGGER_REFS
 
 
 class TriggerEngine:
@@ -43,7 +45,11 @@ class TriggerEngine:
         )
 
         for rule in rules:
-            query = db.query(TodoTaskCache).filter(TodoTaskCache.deleted.is_(False))
+            query = db.query(TodoTaskCache).filter(
+                TodoTaskCache.deleted.is_(False),
+                or_(TodoTaskCache.status.is_(None), TodoTaskCache.status != "completed"),
+                or_(TodoTaskCache.trigger_ref.is_(None), TodoTaskCache.trigger_ref.not_in(DATE_TRIGGER_REFS)),
+            )
             if rule.source_pool is not None:
                 query = query.filter(TodoTaskCache.pool == rule.source_pool)
             if rule.source_wf_status is not None:

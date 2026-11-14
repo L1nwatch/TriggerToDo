@@ -230,7 +230,6 @@ watch(
       return
     }
     if (value === 'none') {
-      props.model.dueAt = ''
       props.model.recurrenceType = 'none'
       props.model.recurrenceInterval = 1
     }
@@ -338,7 +337,7 @@ watch(
     </el-row>
 
     <el-row :gutter="12">
-      <el-col v-if="showDateFields" :xs="24" :md="12">
+      <el-col v-if="triggerType !== 'event'" :xs="24" :md="12">
         <el-form-item :label="dueAtLabel">
           <el-input v-model="model.dueAt" type="datetime-local" />
         </el-form-item>

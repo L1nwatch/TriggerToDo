@@ -5,6 +5,7 @@ export interface TaskFormModel {
   listId: string
   notes: string
   dueAt: string
+  originalDueDateTime?: TodoTask['dueDateTime']
   wfStatus: string
   triggerRef: string
   epicKey: string
@@ -18,6 +19,7 @@ export function defaultTaskForm(listId = ''): TaskFormModel {
     listId,
     notes: '',
     dueAt: '',
+    originalDueDateTime: null,
     wfStatus: 'todo',
     triggerRef: '',
     epicKey: '',
@@ -61,12 +63,9 @@ export function formFromTask(task: TodoTask): TaskFormModel {
   model.wfStatus = getExtension(task, 'wfStatus')
   model.triggerRef = getExtension(task, 'triggerRef')
   model.epicKey = getExtension(task, 'epicKey')
-  if (!model.triggerRef && task.dueDateTime?.dateTime) {
-    model.triggerRef = 'date'
-  }
-
   if (task.dueDateTime?.dateTime) {
     model.dueAt = toLocalDateTimeInputValue(task.dueDateTime.dateTime)
+    model.originalDueDateTime = task.dueDateTime
   }
 
   const recurrenceType = String(task.recurrence?.pattern?.['type'] || '').toLowerCase()
@@ -95,10 +94,10 @@ export function taskPayloadFromForm(model: TaskFormModel, options?: { includeSou
   }
 
   if (model.dueAt) {
-    payload.dueDateTime = {
-      dateTime: new Date(model.dueAt).toISOString(),
-      timeZone: userTimeZone(),
-    }
+    const original = model.originalDueDateTime
+    payload.dueDateTime = original && model.dueAt === toLocalDateTimeInputValue(original.dateTime)
+      ? original
+      : { dateTime: new Date(model.dueAt).toISOString(), timeZone: original?.timeZone || userTimeZone() }
   } else {
     payload.dueDateTime = null
   }

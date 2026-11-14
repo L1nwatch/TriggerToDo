@@ -6,12 +6,12 @@ function extTriggerRef(task: TodoTask): string {
   return String(ext?.triggerRef || '').trim()
 }
 
-function dueReached(task: TodoTask): boolean {
+function dueReached(task: TodoTask, now: number): boolean {
   const value = task.dueDateTime?.dateTime
   if (!value) return false
   const at = new Date(value).getTime()
   if (Number.isNaN(at)) return false
-  return at <= Date.now()
+  return at <= now
 }
 
 export function triggerDisplay(task: TodoTask, eventsById?: Map<number, TriggerEvent>): string {
@@ -23,14 +23,14 @@ export function triggerDisplay(task: TodoTask, eventsById?: Map<number, TriggerE
     return eventName ? `event: ${eventName}` : `event: #${ref.slice('event:'.length)}`
   }
   if (ref) return `rule #${ref}`
-  if (task.dueDateTime?.dateTime) return 'date trigger'
   if (task.recurrence?.pattern) return 'recurrence trigger'
   return 'none'
 }
 
-export function isTaskTriggered(task: TodoTask, eventsById?: Map<number, TriggerEvent>): boolean {
+export function isTaskTriggered(task: TodoTask, eventsById?: Map<number, TriggerEvent>, now = Date.now()): boolean {
+  if (task.status === 'completed') return false
   const ref = extTriggerRef(task)
-  if (isDateTriggerRef(ref)) return dueReached(task)
+  if (isDateTriggerRef(ref)) return dueReached(task, now)
 
   if (ref.startsWith('event:')) {
     const id = Number(ref.slice('event:'.length))
@@ -39,10 +39,10 @@ export function isTaskTriggered(task: TodoTask, eventsById?: Map<number, Trigger
   }
 
   if (ref) return true
-  return Boolean(task.dueDateTime?.dateTime || task.recurrence?.pattern)
+  return Boolean(task.recurrence?.pattern)
 }
 
 export function hasAnyTriggerConfigured(task: TodoTask): boolean {
   const ref = extTriggerRef(task)
-  return Boolean(ref || task.dueDateTime?.dateTime || task.recurrence?.pattern)
+  return Boolean(ref || task.recurrence?.pattern)
 }
