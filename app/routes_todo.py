@@ -134,6 +134,7 @@ def _to_task_dict(row: TodoTaskCache) -> dict[str, Any]:
         "recurrence": recurrence,
         "createdDateTime": raw.get("createdDateTime"),
         "lastModifiedDateTime": raw.get("lastModifiedDateTime"),
+        "completedDateTime": raw.get("completedDateTime") if row.status == "completed" else None,
         "extensions": extensions,
     }
 
@@ -409,6 +410,10 @@ def _apply_task_update(db: Session, row: TodoTaskCache, payload: GraphTaskUpdate
         row.importance = body.get("importance")
     if "status" in body:
         row.status = body.get("status")
+        if row.status != "completed":
+            raw = _raw_task(row)
+            raw.pop("completedDateTime", None)
+            row.raw_json = json.dumps(raw)
     if "dueDateTime" in body:
         due = body.get("dueDateTime") or {}
         row.due_datetime = due.get("dateTime")
@@ -514,6 +519,9 @@ def _complete_occurrence(db: Session, row: TodoTaskCache) -> TodoTaskCache | Non
 
     if row.status != "completed":
         row.status = "completed"
+        raw = _raw_task(row)
+        raw["completedDateTime"] = {"dateTime": _utc_iso_now(), "timeZone": "UTC"}
+        row.raw_json = json.dumps(raw)
         _upsert_raw_json_from_row(row)
     return next_row
 
@@ -567,7 +575,9 @@ def query_cached_tasks(
     if wf_status is not None:
         query = query.filter(TodoTaskCache.wf_status == wf_status)
 
-    rows = query.order_by(TodoTaskCache.updated_at.desc()).all()
+    rows = query.order_by(
+        TodoTaskCache.updated_at.desc(), TodoTaskCache.graph_list_id, TodoTaskCache.graph_task_id,
+    ).all()
     items = []
     for row in rows:
         created_dt = None
@@ -598,9 +608,17 @@ def query_cached_tasks(
                 "epicKey": _epic_key_from_raw_json(row.raw_json),
                 "createdDateTime": created_dt,
                 "lastModifiedDateTime": last_modified_dt,
+                "completedDateTime": _raw_task(row).get("completedDateTime") if row.status == "completed" else None,
                 "updatedAt": row.updated_at,
                 "deleted": row.deleted,
             }
         )
 
-    return {"count": len(rows), "items": items}
+    return {
+        "count": len(rows), "items": items,
+        "source": {
+            "kind": "triggertodo-sqlite", "mode": "local-authoritative", "read_at": _utc_iso_now(),
+            "latest_task_change_at": rows[0].updated_at.isoformat() if rows else None,
+            "external_sync_enabled": False,
+        },
+    }
