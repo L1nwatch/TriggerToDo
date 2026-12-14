@@ -472,7 +472,9 @@ def update_task_by_id(task_id: str, payload: GraphTaskUpdate, request: Request, 
     return update_task(row.graph_list_id, task_id, payload, request=request, db=db)
 
 
-def _complete_occurrence(db: Session, row: TodoTaskCache) -> TodoTaskCache | None:
+def _complete_occurrence(
+    db: Session, row: TodoTaskCache, *, next_after: datetime | None = None,
+) -> TodoTaskCache | None:
     raw = _raw_task(row)
     next_task_id = raw.get("nextTaskId")
     next_row = None
@@ -483,7 +485,7 @@ def _complete_occurrence(db: Session, row: TodoTaskCache) -> TodoTaskCache | Non
         try:
             next_due = next_due_datetime(
                 row.due_datetime, row.due_timezone, row.recurrence_json, row.trigger_ref, anchor,
-                now=datetime.now(timezone.utc),
+                now=next_after or datetime.now(timezone.utc),
             )
         except (OverflowError, ValueError) as exc:
             raise HTTPException(status_code=422, detail="Next recurrence falls outside the supported date range") from exc

@@ -7,6 +7,7 @@ FastAPI + SQLite backend for a SPA running in local-DB mode.
 - `/api/*` backend routes + SPA fallback serving
 - To Do lists/tasks CRUD via SQLite cache tables
 - Task recurrence + complete endpoint
+- Optional Exercise completion sync with a single configured Daily task
 - Task custom fields via open extension `com.triggertodo.meta`
   - `pool`
   - `wfStatus`
@@ -15,6 +16,19 @@ FastAPI + SQLite backend for a SPA running in local-DB mode.
   - Background scheduler
   - Authenticated webhook endpoint
   - Moves tasks between `pool`/`wfStatus` in local DB
+
+## Exercise integration
+
+FengDock sends a same-origin POST to `/exercises/api/completions` with
+`{"day":"2026-12-06","routine":"back_rehab","completed":true}`.
+Set `EXERCISE_ACCESS_ISSUER` and `EXERCISE_ACCESS_AUDIENCE` from the Cloudflare Access
+application protecting the page. Set `EXERCISE_DAILY_LIST_ID` and `EXERCISE_DAILY_TITLE`
+to the exact list ID and title of the repeating Daily. The endpoint stays disabled
+without this configuration. Keep `/internal/exercise-completions` inside the backend network.
+
+Each Toronto day and routine has one receipt. A same-day upload completes the unique
+open daily occurrence due today or earlier and schedules the next one after today.
+Late uploads retain their original day and leave current tasks alone.
 
 ## Quick start
 

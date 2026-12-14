@@ -9,6 +9,7 @@ dependencies = [
     "sqlalchemy==2.0.43",
     "pydantic-settings==2.10.1",
     "msal==1.30.0",
+    "pyjwt[crypto]>=2.11.0,<3",
     "requests==2.32.4",
     "cryptography==44.0.3",
     "apscheduler==3.10.4",

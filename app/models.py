@@ -165,6 +165,16 @@ class TriggerScrumItem(Base):
     __table_args__ = (Index("ix_trigger_scrum_item_unique", "scrum_id", "graph_list_id", "graph_task_id", unique=True),)
 
 
+class ExerciseCompletion(Base):
+    """One receipt per local training day and routine. No individual exercise data."""
+
+    __tablename__ = "exercise_completion"
+
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)
+    routine: Mapped[str] = mapped_column(String(32), primary_key=True)
+    daily_status: Mapped[str] = mapped_column(String(32))
+
+
 class TriggerRoutineCheck(Base):
     __tablename__ = "trigger_routine_check"
 

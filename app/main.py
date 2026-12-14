@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.db import Base, engine
 from app.routes_epic import router as epic_router
 from app.routes_event import router as event_router
+from app.routes_exercises import router as exercise_router
 from app.routes_milestone import router as milestone_router
 from app.routes_routine import router as routine_router
 from app.routes_scrum import internal_router as scrum_internal_router
@@ -56,6 +57,7 @@ app.add_middleware(
 
 app.include_router(epic_router)
 app.include_router(event_router)
+app.include_router(exercise_router)
 app.include_router(milestone_router)
 app.include_router(routine_router)
 app.include_router(scrum_router)

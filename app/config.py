@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     trigger_webhook_secret: str = "replace-this"
     trigger_engine_interval_seconds: int = 30
 
+    exercise_access_issuer: str = ""
+    exercise_access_audience: str = ""
+    exercise_daily_list_id: str = ""
+    exercise_daily_title: str = ""
+
     jira_base_url: str = ""
     jira_email: str = ""
     jira_api_token: str = ""
