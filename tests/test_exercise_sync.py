@@ -93,6 +93,13 @@ def test_accepts_only_daily_completion_payload(change):
         sync.Completion.model_validate({**payload().model_dump(mode="json"), **change})
 
 
+def test_exercise_history_is_only_available_to_the_local_mcp_service():
+    sync.require_local_reader(Request({"type": "http", "client": ("127.0.0.1", 8005)}))
+    with pytest.raises(HTTPException) as error:
+        sync.require_local_reader(Request({"type": "http", "client": ("192.0.2.1", 54321)}))
+    assert error.value.status_code == 403
+
+
 def test_verified_same_origin_application_token_required(settings, monkeypatch):
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     monkeypatch.setattr(sync, "_access_keys", lambda _: SimpleNamespace(

@@ -122,7 +122,13 @@ def record_completion(payload: Completion, db: Session = Depends(get_db), settin
     return result
 
 
-@router.get("/internal/exercise-completions", include_in_schema=False)
+def require_local_reader(request: Request):
+    # The MCP service shares this container. Never serve history through a frontend proxy.
+    if request.client is None or request.client.host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(403, "Local exercise reader required")
+
+
+@router.get("/internal/exercise-completions", include_in_schema=False, dependencies=[Depends(require_local_reader)])
 def list_completions(start_date: date, end_date: date, db: Session = Depends(get_db)):
     if not 0 <= (end_date - start_date).days < 366:
         raise HTTPException(422, "Expected an inclusive range of 1 to 366 days")
