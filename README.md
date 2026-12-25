@@ -30,6 +30,18 @@ Each Toronto day and routine has one receipt. A same-day upload completes the un
 open daily occurrence due today or earlier and schedules the next one after today.
 Late uploads retain their original day and leave current tasks alone.
 
+## English Anki Daily
+
+Only the reviewer service may POST to `/internal/anki-completions` with a dedicated
+Bearer `ANKI_SYNC_TOKEN`. Send `event_id`, the configured string `ANKI_DECK_ID` as
+`deck_id`, RFC3339 `finished_at` and positive integer `reviewed_count` after the final
+successful grade empties the queue. Keep this route off public proxies.
+
+Set `ANKI_DAILY_LIST_ID` and `ANKI_DAILY_SERIES_ID` to the exact list and the root
+task of its nextTaskId chain. `WATCH0_TIMEZONE` defaults to America/Toronto. The first
+receipt for a local day wins. Pending or failed Daily writes retry every minute.
+Past days are evidence only. GET on the same path is reserved for the local MCP reader.
+
 ## Quick start
 
 1. Install dependencies + build frontend:

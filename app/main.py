@@ -9,6 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.db import Base, engine
+from app.routes_anki import router as anki_router, retry_pending
 from app.routes_epic import router as epic_router
 from app.routes_event import router as event_router
 from app.routes_exercises import router as exercise_router
@@ -28,6 +29,8 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
 
     trigger_engine = TriggerEngine(interval_seconds=settings.trigger_engine_interval_seconds)
+    if settings.anki_sync_token:
+        trigger_engine.scheduler.add_job(retry_pending, "interval", seconds=60, max_instances=1)
     trigger_engine.start()
     app.state.trigger_engine = trigger_engine
 
@@ -55,6 +58,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(anki_router)
 app.include_router(epic_router)
 app.include_router(event_router)
 app.include_router(exercise_router)

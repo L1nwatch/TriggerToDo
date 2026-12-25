@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     trigger_webhook_secret: str = "replace-this"
     trigger_engine_interval_seconds: int = 30
 
+    watch0_timezone: str = "America/Toronto"
+    anki_sync_token: str = ""
+    anki_deck_id: str = ""
+    anki_daily_list_id: str = ""
+    anki_daily_series_id: str = ""
+
     exercise_access_issuer: str = ""
     exercise_access_audience: str = ""
     exercise_daily_list_id: str = ""

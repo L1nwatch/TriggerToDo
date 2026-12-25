@@ -165,6 +165,28 @@ class TriggerScrumItem(Base):
     __table_args__ = (Index("ix_trigger_scrum_item_unique", "scrum_id", "graph_list_id", "graph_task_id", unique=True),)
 
 
+class AnkiCompletion(Base):
+    """First verified round per Watch0 day. The Daily outcome can be retried independently."""
+
+    __tablename__ = "anki_completion"
+
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)
+    deck_id: Mapped[str] = mapped_column(String(64))
+    finished_at: Mapped[str] = mapped_column(String(32))
+    reviewed_count: Mapped[int] = mapped_column(Integer)
+    daily_status: Mapped[str] = mapped_column(String(32), default="pending")
+    task_id: Mapped[str | None] = mapped_column(String(256))
+
+
+class AnkiEvent(Base):
+    """Remember even duplicate devices' IDs so they cannot be replayed for another day."""
+
+    __tablename__ = "anki_event"
+
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    day: Mapped[str] = mapped_column(ForeignKey("anki_completion.day"))
+
+
 class ExerciseCompletion(Base):
     """One receipt per local training day and routine. No individual exercise data."""
 

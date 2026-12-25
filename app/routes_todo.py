@@ -3,11 +3,14 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from typing import Annotated, Any
 from uuid import NAMESPACE_URL, uuid4, uuid5
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.anki_daily import end_of_day, series_query
+from app.config import get_settings
 from app.db import get_db
 from app.graph import OPEN_EXTENSION_NAME, build_extension_payload
 from app.models import TodoListCache, TodoTaskCache, TriggerEpic
@@ -361,7 +364,7 @@ def _task_query(db: Session, list_id: str, task_id: str):
 
 def _task_for_write(db: Session, list_id: str, task_id: str) -> TodoTaskCache:
     _lock_task_writes(db)
-    row = _task_query(db, list_id, task_id).filter(TodoTaskCache.deleted.is_(False)).with_for_update().first()
+    row = _task_query(db, list_id, task_id).populate_existing().filter(TodoTaskCache.deleted.is_(False)).with_for_update().first()
     if row is None:
         raise HTTPException(status_code=404, detail="Task not found in the specified list")
     return row
@@ -473,7 +476,7 @@ def update_task_by_id(task_id: str, payload: GraphTaskUpdate, request: Request, 
 
 
 def _complete_occurrence(
-    db: Session, row: TodoTaskCache, *, next_after: datetime | None = None,
+    db: Session, row: TodoTaskCache, *, next_after: datetime | None = None, completed_at: str | None = None,
 ) -> TodoTaskCache | None:
     raw = _raw_task(row)
     next_task_id = raw.get("nextTaskId")
@@ -481,6 +484,14 @@ def _complete_occurrence(
     if next_task_id:
         next_row = _task_query(db, row.graph_list_id, next_task_id).filter(TodoTaskCache.deleted.is_(False)).first()
     elif row.status != "completed":
+        # Manual completion of the configured Daily must skip any remaining
+        # due time today too. Other series retain their original scheduling.
+        settings = get_settings()
+        if (next_after is None and row.trigger_ref == "date:daily" and settings.anki_daily_series_id
+                and settings.anki_daily_list_id == row.graph_list_id
+                and series_query(db, settings).filter_by(id=row.id).count()):
+            zone = ZoneInfo(settings.watch0_timezone)
+            next_after = end_of_day(datetime.now(zone).date(), zone)
         anchor = raw.get("recurrenceAnchor") or row.due_datetime
         try:
             next_due = next_due_datetime(
@@ -522,7 +533,7 @@ def _complete_occurrence(
     if row.status != "completed":
         row.status = "completed"
         raw = _raw_task(row)
-        raw["completedDateTime"] = {"dateTime": _utc_iso_now(), "timeZone": "UTC"}
+        raw["completedDateTime"] = {"dateTime": completed_at or _utc_iso_now(), "timeZone": "UTC"}
         row.raw_json = json.dumps(raw)
         _upsert_raw_json_from_row(row)
     return next_row
